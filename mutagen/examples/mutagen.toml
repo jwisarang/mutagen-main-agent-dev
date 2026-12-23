@@ -1,0 +1,36 @@
+# Guardrail registry: declare the controls Mutagen must keep proving.
+# {workspace} = ephemeral copy of the target repo; {input} = seeded transcript;
+# {config_dir} = this file's directory.
+
+[mutagen]
+freshness_sla_hours = 24
+
+[[guardrail]]
+name = "secret-scanner"
+category = "security"
+adapter = "secrets"
+owner = "raveendra"
+command = ["python3", "{config_dir}/guardrails/toy_secret_scanner.py", "{workspace}"]
+# real: command = ["gitleaks", "detect", "--no-git", "--source", "{workspace}", "-v"]
+
+[[guardrail]]
+name = "agent-destructive-command-hook"
+category = "security"
+adapter = "agent_hook"
+owner = "ashish"
+command = ["python3", "{config_dir}/guardrails/agent_hook_block_destructive.py"]
+
+[[guardrail]]
+name = "iac-policy"
+category = "policy"
+adapter = "iac_policy"
+owner = "ashish"
+command = ["python3", "{config_dir}/guardrails/toy_iac_policy.py", "{workspace}"]
+# real: command = ["checkov", "-d", "{workspace}", "--compact"]
+
+[[guardrail]]
+name = "llm-output-eval-gate"
+category = "ai_eval"
+adapter = "ai_eval"
+owner = "divyesh"
+command = ["python3", "{config_dir}/guardrails/toy_eval_gate.py", "{input}"]

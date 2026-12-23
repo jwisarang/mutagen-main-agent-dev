@@ -1,0 +1,29 @@
+name: mutagen-guardrail-assurance
+on:
+  pull_request:
+  schedule:
+    - cron: "0 */6 * * *"   # keep freshness inside the 24h SLA even with no PRs
+  workflow_dispatch:
+
+permissions:
+  contents: read            # Mutagen never needs write access to the repo
+
+jobs:
+  mutagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest -v
+      - name: Prove guardrails
+        env:
+          NEW_RELIC_LICENSE_KEY: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+        run: python -m mutagen run --config examples/mutagen.toml --target examples/demo-repo --out .mutagen-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutagen-evidence
+          path: .mutagen-out/

@@ -1,0 +1,28 @@
+// Mutagen events arrive as OTLP logs (service.name = 'mutagen', mutagen.synthetic = true).
+
+// 1. Kill rate per guardrail (headline tile)
+SELECT percentage(count(*), WHERE outcome = 'KILLED') AS 'Kill rate'
+FROM Log WHERE service.name = 'mutagen' AND event = 'guardrail.verdict'
+FACET guardrail SINCE 1 day ago
+
+// 2. Survivors: the blind-spot table
+SELECT latest(timestamp), latest(kind), latest(owner), latest(run_id)
+FROM Log WHERE service.name = 'mutagen' AND outcome = 'SURVIVED'
+FACET guardrail, kind SINCE 1 day ago
+
+// 3. Freshness: when each guardrail last killed a mutation
+SELECT latest(timestamp) AS 'Last verified kill'
+FROM Log WHERE service.name = 'mutagen' AND outcome = 'KILLED'
+FACET guardrail SINCE 7 days ago
+
+// 4. Mean time to kill (MTTK)
+SELECT average(seconds_to_verdict) AS 'MTTK (s)'
+FROM Log WHERE service.name = 'mutagen' AND outcome = 'KILLED'
+FACET category TIMESERIES SINCE 7 days ago
+
+// 5. Coverage by pillar
+SELECT count(*) FROM Log WHERE service.name = 'mutagen' AND event = 'guardrail.verdict'
+FACET category, outcome SINCE 1 day ago
+
+// Alert condition: any mandatory survivor
+SELECT count(*) FROM Log WHERE service.name = 'mutagen' AND outcome = 'SURVIVED' AND mandatory = true
